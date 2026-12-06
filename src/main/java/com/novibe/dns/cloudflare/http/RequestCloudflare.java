@@ -44,4 +44,19 @@ public class RequestCloudflare extends HttpRequestSender {
         throw httpError;
     }
 
+    @Override
+    protected int maxConcurrentRequests() {
+        return 1;
+    }
+
+    @Override
+    protected long writeDelayMillis() {
+        return 500;
+    }
+
+    @Override
+    protected int max429Retries() {
+        return 5;
+    }
+
 }
