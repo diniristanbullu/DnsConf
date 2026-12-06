@@ -15,6 +15,7 @@ import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.time.Duration;
 import java.util.concurrent.Semaphore;
+import java.util.concurrent.atomic.AtomicLong;
 
 import static java.util.Objects.isNull;
 
@@ -25,7 +26,7 @@ public abstract class HttpRequestSender {
 
     private final Semaphore semaphore = new Semaphore(maxConcurrentRequests());
     private final Object writePaceLock = new Object();
-    private long nextWriteAllowedAtMillis = 0;
+    private final AtomicLong nextWriteAllowedAtMillis = new AtomicLong(0);
 
     protected static final String GET = "GET";
     protected static final String POST = "POST";
@@ -136,10 +137,11 @@ public abstract class HttpRequestSender {
         }
         synchronized (writePaceLock) {
             long now = System.currentTimeMillis();
-            if (nextWriteAllowedAtMillis > now) {
-                Thread.sleep(nextWriteAllowedAtMillis - now);
+            long allowedAt = nextWriteAllowedAtMillis.get();
+            if (allowedAt > now) {
+                Thread.sleep(allowedAt - now);
             }
-            nextWriteAllowedAtMillis = System.currentTimeMillis() + delayMillis;
+            nextWriteAllowedAtMillis.set(System.currentTimeMillis() + delayMillis);
         }
     }
 
